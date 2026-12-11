@@ -81,7 +81,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Telegram va biznes sozlamalari
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "telefon_ustaxonasi_bot")
-SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+SITE_URL = os.getenv("SITE_URL", "").rstrip("/") or (f"https://{os.getenv(\"RENDER_EXTERNAL_HOSTNAME\")}" if os.getenv("RENDER_EXTERNAL_HOSTNAME") else "")
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL.startswith("https://") else []
 ADMIN_IDS = [int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()]
 OWNER_IDS = [int(x) for x in os.getenv("OWNER_IDS", os.getenv("ADMIN_IDS", "")).split(",") if x.strip().isdigit()]
