@@ -8,7 +8,9 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-me")
 DEBUG = os.getenv("DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "*").split(",")
+ALLOWED_HOSTS = [h.strip() for h in os.getenv(
+    "ALLOWED_HOSTS", ".onrender.com,localhost,127.0.0.1"
+).split(",") if h.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -46,13 +48,22 @@ TEMPLATES = [{
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        "OPTIONS": {"timeout": 20},
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if DATABASE_URL:
+    import dj_database_url
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL, conn_max_age=600, ssl_require=True
+        )
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+            "OPTIONS": {"timeout": 20},
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = "uz"
@@ -70,12 +81,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Telegram va biznes sozlamalari
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "telefon_ustaxonasi_bot")
-SITE_URL = os.getenv("SITE_URL", "").rstrip("/")  # saytning ochiq https manzili
+SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL.startswith("https://") else []
 ADMIN_IDS = [int(x) for x in os.getenv("ADMIN_IDS", "").split(",") if x.strip().isdigit()]
 OWNER_IDS = [int(x) for x in os.getenv("OWNER_IDS", os.getenv("ADMIN_IDS", "")).split(",") if x.strip().isdigit()]
 DELIVERY_FEE = int(os.getenv("DELIVERY_FEE", "25000"))
-PAYMENT_TOKEN = os.getenv("PAYMENT_TOKEN", "")  # BotFather → Payments (Click/Payme) bergan token
+PAYMENT_TOKEN = os.getenv("PAYMENT_TOKEN", "")
 DEFAULT_MONTHLY_FEE = int(os.getenv("DEFAULT_MONTHLY_FEE", "5000000"))
 TRIAL_DAYS = int(os.getenv("TRIAL_DAYS", "7"))
 OWNER_CARD = os.getenv("OWNER_CARD", "")
@@ -85,7 +96,7 @@ PAYME_SECRET_KEY = os.getenv("PAYME_SECRET_KEY", "")
 CLICK_SERVICE_ID = os.getenv("CLICK_SERVICE_ID", "")
 CLICK_MERCHANT_ID = os.getenv("CLICK_MERCHANT_ID", "")
 CLICK_SECRET_KEY = os.getenv("CLICK_SECRET_KEY", "")
-CONTACT_TEXT = "📞 +998 91 655 14 09\n🕘 Har kuni 09:00–20:00\n📍 Toshloq tumani"
+CONTACT_TEXT = "📞 +998 91 655 14 09\\n🕘 Har kuni 09:00–20:00\\n📍 Toshloq tumani"
 
 LOGGING = {
     "version": 1,
@@ -94,11 +105,11 @@ LOGGING = {
     "loggers": {"shop": {"handlers": ["console"], "level": "INFO"}},
 }
 
-# ---- Serverda ishlash (production) ----
-try:  # whitenoise o'rnatilgan bo'lsa, statik fayllarni o'zi beradi
+try:
     import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 except ImportError:
     pass
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # nginx orqasida
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE = not DEBUG
