@@ -9,17 +9,13 @@ services:
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: ustaxona-db
-          property: connectionString
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
         value: "0"
       - key: ALLOWED_HOSTS
         value: ".onrender.com,localhost,127.0.0.1"
-      - key: SITE_URL
-        sync: false
       - key: BOT_TOKEN
         sync: false
       - key: OWNER_IDS
@@ -30,10 +26,3 @@ services:
         sync: false
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
-
-databases:
-  - name: ustaxona-db
-    databaseName: ustaxona
-    user: ustaxona
-    plan: free
-    region: frankfurt
