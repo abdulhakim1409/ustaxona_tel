@@ -1,0 +1,157 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="hero">
+  <h1>{{ shop.name }} — <span>tez va kafolatli</span> ta'mir</h1>
+  <p>{{ shop.tagline }}{% if avg_rating %} · ⭐ {{ avg_rating }}/5{% endif %}</p>
+  <a class="btn" href="#buyurtma">Buyurtma berish</a>
+  <a class="btn g" href="https://t.me/{{ bot }}?start=shop_{{ shop.slug }}" target="_blank">Telegram bot</a>
+  {% if shop.effective_map_url %}<a class="btn g" href="{{ shop.effective_map_url }}" target="_blank" rel="noopener">📍 Lokatsiya</a>{% endif %}
+</div>
+
+<section id="xizmat">
+  <h2>Xizmatlar va narxlar</h2>
+  <p class="sub">Xizmat ustiga bosing — darhol buyurtma formasiga tushadi. Aniq narx diagnostikadan keyin aytiladi.</p>
+  <div class="grid">
+    {% for c in categories %}
+      <div class="c">
+        <div class="i">{{ c.icon }}</div>
+        <h3>{{ c.name }}</h3>
+        <ul class="pl">
+          {% for s in c.services.all %}
+            <li onclick="pickSvc('{{ s.id }}')" title="Buyurtma uchun bosing">
+              <span>{{ s.name }}</span>
+              <b>{% if s.price_max %}{{ s.price_min|intcomma }}–{{ s.price_max|intcomma }}{% else %}Diagnostika{% endif %}</b>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+    <div class="c">
+      <div class="i">🚚</div>
+      <h3>Yetkazib berish</h3>
+      <p>Kuryer qurilmani olib ketadi va tuzatilgach qaytaradi. Narxi: {{ fee|intcomma }} so'm.</p>
+      <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+      <div class="i">🛡️</div>
+      <h3>Kafolat</h3>
+      <p>Bajarilgan ta'mirga {{ shop.warranty_default_days }} kungacha rasmiy kafolat beriladi.</p>
+    </div>
+  </div>
+</section>
+
+<section id="buyurtma">
+  <h2>Buyurtma berish</h2>
+  <p class="sub">Xizmatni tanlang, narx darhol hisoblanadi</p>
+  {% if cooldown_err %}<div class="err">{{ cooldown_err }}</div>{% endif %}
+  {% if form.errors %}<div class="err">{% for f, e in form.errors.items %}{{ e.0 }}<br>{% endfor %}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" action="{% url 'shop_detail' shop.slug %}#buyurtma" class="box">
+    {% csrf_token %}
+    <input type="hidden" name="tg_init_data" id="tgInitData">
+    <input type="hidden" name="latitude" id="latInput" value="{{ form.latitude.value|default:'' }}">
+    <input type="hidden" name="longitude" id="lonInput" value="{{ form.longitude.value|default:'' }}">
+    <div class="c">
+      <label for="service">Xizmat</label>
+      <select name="service" id="service" required>
+        <option value="">— tanlang —</option>
+        {% for c in categories %}
+          <optgroup label="{{ c.icon }} {{ c.name }}">
+            {% for s in c.services.all %}
+              <option value="{{ s.id }}" data-min="{{ s.price_min|stringformat:'d' }}" data-max="{{ s.price_max|stringformat:'d' }}" data-days="{{ s.days }}" {% if form.service.value|stringformat:"s" == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+      <label>Qurilma modeli</label>
+      <input type="text" name="model" placeholder="Masalan: Samsung A54" value="{{ form.model.value|default:'' }}">
+      <label>Muammo tavsifi (ixtiyoriy)</label>
+      <textarea name="notes" placeholder="Qanday muammo bo'layotganini qisqacha yozing...">{{ form.notes.value|default:'' }}</textarea>
+      <label>Qurilma rasmi (ixtiyoriy)</label>
+      <input type="file" name="photo" accept="image/*">
+      <label>Ismingiz</label>
+      <input type="text" name="name" id="nameInput" required value="{{ form.name.value|default:'' }}">
+      <label>Telefon raqam</label>
+      <input type="tel" name="phone" required placeholder="+998 90 123 45 67" value="{{ form.phone.value|default:'' }}">
+      <div class="chk">
+        <input type="checkbox" name="delivery" id="delivery" {% if form.delivery.value %}checked{% endif %}>
+        <label for="delivery">Kuryer olib ketsin va yetkazsin (+{{ fee|intcomma }} so'm)</label>
+      </div>
+      <div id="addrbox" style="display:none">
+        <label>Manzil</label>
+        <input type="text" name="address" placeholder="Tuman, ko'cha, uy" value="{{ form.address.value|default:'' }}">
+        <p style="margin-top:8px">
+          <button type="button" class="btn sm g" style="margin:0" onclick="grabLocation()">📍 Hozirgi joylashuvimni aniqlash</button>
+          <span id="locStatus" class="small"></span>
+        </p>
+      </div>
+    </div>
+    <div class="c">
+      <div class="small">Taxminiy narx</div>
+      <div class="res" id="est">Xizmatni tanlang</div>
+      <p class="small">Muddat: <b id="days">—</b></p>
+      <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+      <p class="small">📞 <b>{{ shop.phone }}</b><br>🕘 {{ shop.work_hours }}{% if shop.address %}<br>📍 {{ shop.address }}{% endif %}</p>
+      {% if shop.map_url %}<p style="margin-top:8px"><a href="{{ shop.map_url }}" target="_blank" rel="noopener">🗺 Ustaxonani xaritada ko'rish</a></p>{% endif %}
+      <p style="margin-top:16px"><button class="btn" type="submit" style="width:100%">Buyurtmani yuborish</button></p>
+    </div>
+  </form>
+</section>
+
+{% if reviews %}
+<section>
+  <h2>Mijozlar fikrlari</h2>
+  <p class="sub">Topshirilgan buyurtmalar bo'yicha haqiqiy baholar</p>
+  <div class="grid">
+    {% for r in reviews %}
+      <div class="c">
+        <div>{% for _ in "12345"|make_list %}{% if forloop.counter <= r.rating %}⭐{% endif %}{% endfor %}</div>
+        <p style="margin-top:6px;color:var(--tx)"><b>{{ r.device }} {{ r.model }}</b> — {{ r.problem }}</p>
+        {% if r.review_text %}<p style="margin-top:4px">"{{ r.review_text }}"</p>{% endif %}
+        <p class="small" style="margin-top:6px">— {{ r.name }}</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <h2>Ko'p beriladigan savollar</h2>
+  <details><summary>Diagnostika pullikmi?</summary><p class="small">Ta'mirga rozi bo'lsangiz, diagnostika bepul.</p></details>
+  <details><summary>Ma'lumotlarim xavfsizmi?</summary><p class="small">Ha, ma'lumotlaringizga kirilmaydi. Xohlasangiz zaxira nusxa olib beramiz.</p></details>
+  <details><summary>Narx qachon aniq bo'ladi?</summary><p class="small">Usta diagnostika qilgach sizga aniq narxni yuboradi, tasdiqlaganingizdan keyingina ta'mir boshlanadi.</p></details>
+</section>
+
+<script>
+const fee={{ fee|stringformat:"d" }};
+const sel=document.getElementById('service'),del=document.getElementById('delivery');
+const f=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function calc(){
+ document.getElementById('addrbox').style.display=del.checked?'block':'none';
+ const o=sel.selectedOptions[0],est=document.getElementById('est');
+ if(!o||!o.value){est.textContent='Xizmatni tanlang';document.getElementById('days').textContent='—';return}
+ const a=+o.dataset.min,b=+o.dataset.max,d=del.checked?fee:0;
+ est.textContent=b?f(a+d)+' – '+f(b+d)+" so'm":"Diagnostikadan keyin";
+ document.getElementById('days').textContent=o.dataset.days;
+}
+function pickSvc(id){
+ sel.value=id;calc();
+ document.getElementById('buyurtma').scrollIntoView({behavior:'smooth'});
+}
+function grabLocation(){
+ const st=document.getElementById('locStatus');
+ if(!navigator.geolocation){st.textContent='Brauzer geolokatsiyani qo‘llamaydi';return}
+ st.textContent='Aniqlanmoqda...';
+ navigator.geolocation.getCurrentPosition(p=>{
+  document.getElementById('latInput').value=p.coords.latitude.toFixed(6);
+  document.getElementById('lonInput').value=p.coords.longitude.toFixed(6);
+  st.textContent='✅ Joylashuv olindi';
+ },()=>{st.textContent='Ruxsat berilmadi'});
+}
+if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData){
+ document.getElementById('tgInitData').value=Telegram.WebApp.initData;
+ const u=Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user;
+ const ni=document.getElementById('nameInput');
+ if(u&&ni&&!ni.value){ni.value=[u.first_name,u.last_name].filter(Boolean).join(' ')}
+}
+sel.onchange=del.onchange=calc;calc();
+</script>
+{% endblock %}

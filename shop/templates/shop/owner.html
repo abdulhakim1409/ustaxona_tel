@@ -1,0 +1,123 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Platforma egasi — Superadmin{% endblock %}
+{% block content %}
+<section>
+  <h2>👑 Platforma boshqaruvi (Superadmin)</h2>
+  <p class="sub">Barcha ustaxonalar, oylik to'lov cheklari va Payme/Click sozlamalari</p>
+
+  <div class="grid" style="margin-bottom:20px">
+    <div class="c">
+      <div class="small">Ustaxonalar</div>
+      <div class="kpi">{{ shops|length }} ta</div>
+      <div class="small">Faol: {{ active_shops_count }} ta</div>
+    </div>
+    <div class="c">
+      <div class="small">Tasdiqlanmagan cheklar</div>
+      <div class="kpi">{{ pending_payments|length }} ta</div>
+      <div class="small">Tekshirish kutilmoqda</div>
+    </div>
+    <div class="c">
+      <div class="small">Jami obuna tushumi</div>
+      <div class="kpi">{{ total_billing_rev|intcomma }} so'm</div>
+      <div class="small">Tasdiqlangan to'lovlar</div>
+    </div>
+  </div>
+
+  {% if pending_payments %}
+    <div class="c" style="margin-bottom:20px">
+      <h3>⏳ Tasdiqlash kutilayotgan cheklar</h3>
+      {% for p in pending_payments %}
+        <div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--bd)">
+          <div>
+            <b>{{ p.shop.name }}</b> · {{ p.amount|intcomma }} so'm ({{ p.months }} oy)
+            <div class="small">{{ p.created|date:"d.m.Y H:i" }} · {{ p.comment|default:"—" }}</div>
+            {% if p.receipt %}<a href="{{ p.receipt.url }}" target="_blank">🧾 Chek rasmini ochish</a>{% endif %}
+          </div>
+          <form method="post" class="row" style="margin:0">
+            {% csrf_token %}
+            <input type="hidden" name="payment_id" value="{{ p.id }}">
+            <button class="btn sm ok-btn" name="action" value="approve_payment">✅ Tasdiqlash (+{{ p.months }} oy)</button>
+            <button class="btn sm red" name="action" value="reject_payment">❌ Rad etish</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="c" style="margin-bottom:20px">
+    <h3>🏪 Ustaxonalar ro'yxati</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ustaxona</th><th>Egasi / Tel</th><th>Buyurtmalar</th><th>Holat / Muddat</th><th>Oylik narx</th><th>Amallar</th></tr></thead>
+        <tbody>
+          {% for s in shops %}
+            <tr>
+              <td><a href="{% url 'shop_detail' s.slug %}" target="_blank"><b>{{ s.name }}</b></a><div class="small">/{{ s.slug }}/</div></td>
+              <td>{{ s.owner.username }}<div class="small">{{ s.phone }}</div></td>
+              <td>{{ s.order_count }}</td>
+              <td>
+                <span class="badge {% if s.is_active %}green{% else %}red{% endif %}">
+                  {% if s.is_active %}Faol ({{ s.days_left }}k){% else %}{{ s.get_sub_status_display }}{% endif %}
+                </span>
+                <div class="small">{{ s.expires_at|date:"d.m.Y" }}</div>
+              </td>
+              <td>
+                <form method="post" class="row" style="margin:0">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="shop_fee">
+                  <input type="hidden" name="shop_id" value="{{ s.id }}">
+                  <input type="text" name="monthly_fee" value="{{ s.monthly_fee|default:'' }}" placeholder="{{ ps.monthly_price }}" style="width:105px">
+                  <button class="btn sm g" type="submit">OK</button>
+                </form>
+              </td>
+              <td>
+                <form method="post" class="row" style="margin:0">
+                  {% csrf_token %}
+                  <input type="hidden" name="shop_id" value="{{ s.id }}">
+                  <button class="btn sm" name="action" value="shop_extend" onclick="this.form.days.value=30">+30 kun</button>
+                  <input type="hidden" name="days" value="30">
+                  <button class="btn sm red" name="action" value="shop_block">Bloklash</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" class="c" style="max-width:700px">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_platform">
+    <h3>⚙️ Platforma va to'lov sozlamalari</h3>
+    <label>Platforma nomi</label>
+    <input type="text" name="brand_name" value="{{ ps_form.brand_name.value|default:'' }}">
+    <div class="row">
+      <div style="flex:1"><label>Standart oylik narx (so'm)</label><input type="number" name="monthly_price" value="{{ ps_form.monthly_price.value }}"></div>
+      <div style="flex:1"><label>Sinov muddati (kun)</label><input type="number" name="trial_days" value="{{ ps_form.trial_days.value }}"></div>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>Qo'llab-quvvatlash tel</label><input type="text" name="support_phone" value="{{ ps_form.support_phone.value|default:'' }}"></div>
+      <div style="flex:1"><label>Qo'llab-quvvatlash Telegram</label><input type="text" name="support_tg" value="{{ ps_form.support_tg.value|default:'' }}"></div>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>Sizning karta raqamingiz</label><input type="text" name="card_number" value="{{ ps_form.card_number.value|default:'' }}"></div>
+      <div style="flex:1"><label>Karta egasi F.I.Sh.</label><input type="text" name="card_holder" value="{{ ps_form.card_holder.value|default:'' }}"></div>
+    </div>
+    <label>Qo'shimcha bank rekvizitlari</label>
+    <textarea name="bank_details">{{ ps_form.bank_details.value|default:'' }}</textarea>
+    <h4 style="margin:14px 0 4px">Payme / Click Merchant sozlamalari (ixtiyoriy)</h4>
+    <div class="row">
+      <div style="flex:1"><label>Payme Merchant ID</label><input type="text" name="payme_merchant_id" value="{{ ps_form.payme_merchant_id.value|default:'' }}"></div>
+      <div style="flex:1"><label>Payme Secret Key</label><input type="text" name="payme_secret_key" value="{{ ps_form.payme_secret_key.value|default:'' }}"></div>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>Click Service ID</label><input type="text" name="click_service_id" value="{{ ps_form.click_service_id.value|default:'' }}"></div>
+      <div style="flex:1"><label>Click Merchant ID</label><input type="text" name="click_merchant_id" value="{{ ps_form.click_merchant_id.value|default:'' }}"></div>
+      <div style="flex:1"><label>Click Secret Key</label><input type="text" name="click_secret_key" value="{{ ps_form.click_secret_key.value|default:'' }}"></div>
+    </div>
+    <p style="margin-top:16px"><button class="btn" type="submit">Sozlamalarni saqlash</button></p>
+  </form>
+</section>
+{% endblock %}

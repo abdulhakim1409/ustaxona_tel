@@ -1,0 +1,13 @@
+[Unit]
+Description=Telefon ustaxonasi - Telegram bot
+After=network.target
+
+[Service]
+User=ustaxona
+WorkingDirectory=/opt/telefon_ustaxonasi
+ExecStart=/opt/telefon_ustaxonasi/.venv/bin/python manage.py runbot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

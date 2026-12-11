@@ -1,0 +1,72 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Qo'llanma — {{ ps.brand_name }}{% endblock %}
+{% block content %}
+<section style="max-width:760px;margin:0 auto">
+  <h2>📖 Tizimdan foydalanish qo'llanmasi</h2>
+  <p class="sub">Kerakli bo'lim tugmasini bosing — barcha qadamlar sodda tilda ko'rsatiladi</p>
+
+  <div class="tabs" id="gTabs">
+    <a href="#start" class="on" onclick="showTab('start',this);return false">🚀 Boshlash (/start) va buyurtma</a>
+    <a href="#shop" onclick="showTab('shop',this);return false">🏪 Ustaxona ochish</a>
+    <a href="#panel" onclick="showTab('panel',this);return false">🔧 Kabinet va narxlar</a>
+    <a href="#obuna" onclick="showTab('obuna',this);return false">💳 Obuna to'lash</a>
+  </div>
+
+  <div id="tab-start" class="c gtab">
+    <h3>🚀 Boshlash (/start) va buyurtma berish</h3>
+    <p style="margin-top:8px"><b>Saytda:</b></p>
+    <p>1. Ustaxonani tanlang → kerakli ta'mir xizmatini bosing.<br>
+       2. Model, telefon raqamingiz va manzilni kiriting (xohlasangiz rasm ham qo'shing).<br>
+       3. Buyurtma berilgach sizga <code>UST-1001</code> kodi beriladi — shu kod bilan <b>Kuzatish</b> bo'limidan holatini ko'rib borasiz.</p>
+    <p style="margin-top:12px"><b>Telegram botda (@{{ bot }}):</b></p>
+    <p>1. <code>/start</code> bosing → <b>🛠 Buyurtma berish</b> tugmasini tanlang.<br>
+       2. Qurilma, muammo va telefon raqamingizni bitta tugma bilan yuboring.<br>
+       3. Usta narx chiqarganda va tayyor bo'lganda bot sizga o'zi xabar beradi.</p>
+    <p style="margin-top:14px">
+      <a class="btn sm" href="{% url 'index' %}#ustaxonalar">Ustaxona tanlash</a>
+      <a class="btn sm g" href="https://t.me/{{ bot }}" target="_blank">Botni ochish</a>
+    </p>
+  </div>
+
+  <div id="tab-shop" class="c gtab" style="display:none">
+    <h3>🏪 Yangi ustaxona ochish (3 daqiqada)</h3>
+    <p style="margin-top:8px">1. <b>Ustaxona ochish</b> sahifasiga kiring va ustaxona nomi, telefon, login/parol kiriting.<br>
+       2. Buyurtmalar Telegramingizga kelishi uchun <code>@{{ bot }}</code> ga <code>/myid</code> yozib olingan raqamni kiriting.<br>
+       3. Ro'yxatdan o'tganingizda {{ ps.trial_days }} kunlik bepul sinov davri va tayyor xizmatlar ro'yxati avtomatik ochiladi.</p>
+    <p style="margin-top:14px"><a class="btn sm" href="{% url 'register_shop' %}">Ustaxona ochish</a></p>
+  </div>
+
+  <div id="tab-panel" class="c gtab" style="display:none">
+    <h3>🔧 Kabinet, narxlar va kunlik hisobot</h3>
+    <p style="margin-top:8px">• <b>Buyurtmalar:</b> yangi buyurtmani qabul qiling, narx qo'ying, qism xarajatini kiriting va «To'langan» deb belgilang.<br>
+       • <b>Xizmatlar va narxlar:</b> saytdagi «Xizmatlar va narxlar» bo'limidan yoki botdagi <b>⚙️ Narx tahrirlash</b> tugmasidan narxlarni istalgan payt o'zgartiring.<br>
+       • <b>Kunlik hisobot:</b> har kuni soat 21:00 da botga tushum va sof foyda hisoboti boradi (istalgan payt <code>/hisobot</code>).</p>
+    {% if user_shop %}
+      <p style="margin-top:14px"><a class="btn sm" href="{% url 'panel' user_shop.slug %}">Kabinetga o'tish</a></p>
+    {% endif %}
+  </div>
+
+  <div id="tab-obuna" class="c gtab" style="display:none">
+    <h3>💳 Oylik obuna va to'lov qilish</h3>
+    <p style="margin-top:8px">Oylik tarif: <b>{{ ps.monthly_price|intcomma }} so'm / oy</b>.</p>
+    <p style="margin-top:8px"><b>1-usul (Bot orqali — eng oson):</b><br>
+       Botda <b>💳 Obunam</b> (yoki <code>/obuna</code>) tugmasini bosing → karta raqamini oling → to'lov qiling → <b>🧾 Chek yuborish</b> tugmasini bosib chek rasmini yuboring.</p>
+    <p style="margin-top:8px"><b>2-usul (Sayt orqali):</b><br>
+       Kabinetdagi <b>💳 Obuna va to'lov</b> bo'limidan chek yuklang yoki Payme / Click tugmasi orqali to'lang.</p>
+    <p class="small" style="margin-top:8px">Muddat tugashidan 5, 3 va 1 kun oldin bot ogohlantiradi. Tasdiqlangach obuna avtomatik +30 kunga uzayadi.</p>
+    {% if user_shop %}
+      <p style="margin-top:14px"><a class="btn sm" href="{% url 'shop_billing' user_shop.slug %}">Obuna sahifasiga o'tish</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+function showTab(name, el){
+ document.querySelectorAll('.gtab').forEach(x=>x.style.display='none');
+ document.getElementById('tab-'+name).style.display='block';
+ document.querySelectorAll('#gTabs a').forEach(a=>a.classList.remove('on'));
+ el.classList.add('on');
+}
+</script>
+{% endblock %}

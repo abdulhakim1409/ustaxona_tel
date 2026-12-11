@@ -1,0 +1,60 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="hero">
+  <h1>Ustaxonangizni <span>onlayn boshqaring</span></h1>
+  <p>{{ ps.brand_name }} — telefon, kompyuter va texnika ustaxonalari uchun tayyor veb-sayt, CRM panel va Telegram bot platformasi.</p>
+  <a class="btn" href="{% url 'register_shop' %}">Ustaxona ochish ({{ ps.trial_days }} kun bepul)</a>
+  <a class="btn g" href="{% url 'track' %}">Buyurtmani kuzatish</a>
+</div>
+
+<section id="ustaxonalar">
+  <h2>Faol ustaxonalar</h2>
+  <p class="sub">O'zingizga yaqin ustaxonani tanlang va onlayn buyurtma bering</p>
+  <form method="get" class="row" style="margin-bottom:16px">
+    <input type="text" name="q" placeholder="Ustaxona nomi yoki manzil bo'yicha qidirish..." value="{{ q }}" style="flex:1;min-width:220px">
+    <button class="btn sm" type="submit">Qidirish</button>
+    {% if q %}<a class="btn sm g" href="{% url 'index' %}">Tozalash</a>{% endif %}
+  </form>
+  <div class="grid">
+    {% for s in shops %}
+      <div class="c">
+        <div class="i">🏪</div>
+        <h3>{{ s.name }}</h3>
+        <p>{{ s.tagline }}</p>
+        <p class="small" style="margin-top:8px">📍 {{ s.address|default:"Manzil ko'rsatilmagan" }}</p>
+        <p class="small">📞 {{ s.phone }} · 🚚 {{ s.delivery_fee|intcomma }} so'm</p>
+        <p style="margin-top:12px">
+          <a class="btn sm" href="{% url 'shop_detail' s.slug %}">Buyurtma berish</a>
+          <a class="btn sm g" href="https://t.me/{{ bot }}?start=shop_{{ s.slug }}" target="_blank">Bot</a>
+          {% if s.effective_map_url %}<a class="btn sm g" href="{{ s.effective_map_url }}" target="_blank" rel="noopener">📍 Lokatsiya</a>{% endif %}
+        </p>
+      </div>
+    {% empty %}
+      <div class="c">Hozircha faol ustaxona topilmadi.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Ustaxona egalari uchun tarif</h2>
+  <p class="sub">Tayyor biznes tizimi: veb-sayt + Telegram bot + statistika + kafolat nazorati</p>
+  <div class="grid">
+    <div class="c">
+      <span class="badge green">{{ ps.trial_days }} kun bepul sinov</span>
+      <h3 style="margin-top:10px">Oylik obuna</h3>
+      <div class="res">{{ ps.monthly_price|intcomma }} so'm <span class="small">/ oy</span></div>
+      <p style="margin-top:8px">✅ Shaxsiy ustaxona sahifasi va QR/havola<br>✅ Telegram bot orqali buyurtma va xabarnomalar<br>✅ Daromad, xarajat va sof foyda hisobi<br>✅ Kvitansiya, kafolat va mijoz baholari</p>
+      <p style="margin-top:14px"><a class="btn" href="{% url 'register_shop' %}">Hoziroq boshlash</a></p>
+    </div>
+    <div class="c">
+      <div class="i">💳</div>
+      <h3>Qulay oylik to'lov</h3>
+      <p>Sinov muddati tugagach, kabinet orqali karta chekini yuborish yoki Payme / Click orqali 1 daqiqada obunani uzaytirishingiz mumkin.</p>
+      {% if ps.support_phone or ps.support_tg %}
+        <p class="small" style="margin-top:12px">Savollar uchun: {{ ps.support_phone }} {{ ps.support_tg }}</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{% if shop %}{{ shop.name }}{% else %}{{ ps.brand_name }}{% endif %} — Ta'mirlash xizmati{% endblock %}</title>
+<meta property="og:title" content="{% if shop %}{{ shop.name }}{% else %}{{ ps.brand_name }}{% endif %}">
+<meta property="og:description" content="{% if shop %}{{ shop.tagline }}{% else %}Telefon, kompyuter va texnika ta'mirlash platformasi{% endif %}">
+<link rel="manifest" href="{% url 'manifest' %}">
+<meta name="theme-color" content="#1f6feb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UstaHub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'shop/icons/favicon-32.png' %}">
+<link rel="apple-touch-icon" href="{% static 'shop/icons/apple-touch-icon.png' %}">
+<link rel="stylesheet" href="{% static 'shop/style.css' %}">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="w">
+<nav>
+  <a class="logo" href="{% if shop %}{% url 'shop_detail' shop.slug %}{% else %}{% url 'index' %}{% endif %}">
+    🔧 {% if shop %}{{ shop.name }}{% else %}{{ ps.brand_name }}{% endif %}
+  </a>
+  <div class="nav-links">
+    {% if shop %}
+      <a href="{% url 'shop_detail' shop.slug %}#xizmat">Xizmatlar</a>
+      <a href="{% url 'shop_detail' shop.slug %}#buyurtma">Buyurtma</a>
+      <a href="{% url 'shop_track' shop.slug %}">Kuzatish</a>
+      <a href="{% url 'guide' %}">❓ Qo'llanma</a>
+      <a href="{% url 'index' %}">Platforma</a>
+    {% else %}
+      <a href="{% url 'index' %}#ustaxonalar">Ustaxonalar</a>
+      <a href="{% url 'track' %}">Buyurtmani kuzatish</a>
+      <a href="{% url 'guide' %}">❓ Qo'llanma</a>
+      <a href="{% url 'register_shop' %}">Ustaxona ochish</a>
+    {% endif %}
+    {% if user.is_authenticated %}
+      {% if user.is_superuser %}<a href="{% url 'owner_dashboard' %}">👑 Superadmin</a>{% endif %}
+      {% if user_shop %}<a href="{% url 'panel' user_shop.slug %}">🖥 Kabinet</a>{% endif %}
+      <a href="{% url 'logout' %}">Chiqish</a>
+    {% else %}
+      <a href="{% url 'login' %}">Kirish</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% if messages %}
+  {% for m in messages %}
+    <div class="{% if 'error' in m.tags %}err{% elif 'warning' in m.tags %}warn{% else %}ok{% endif %}">{{ m }}</div>
+  {% endfor %}
+{% endif %}
+
+<div id="install" class="inst no-print" hidden>
+  <span>📲 Ilovani o'rnating: telefon yoki kompyuteringizga qo'shiladi</span>
+  <button class="btn sm" id="installBtn" type="button">O'rnatish</button>
+  <button class="x" id="installX" type="button" aria-label="Yopish">✕</button>
+</div>
+<div id="iosHint" class="inst no-print" hidden>
+  <span>📲 iPhone'da o'rnatish: pastdagi <b>Ulashish</b> tugmasi → <b>«Bosh ekranga qo'shish»</b></span>
+  <button class="x" id="iosX" type="button" aria-label="Yopish">✕</button>
+</div>
+
+{% block content %}{% endblock %}
+
+<footer>
+  © {% if shop %}{{ shop.name }} · {{ shop.work_hours }}{% else %}{{ ps.brand_name }}{% endif %} · Telegram: @{{ bot }}
+</footer>
+</div>
+<script>
+if(window.Telegram&&Telegram.WebApp){try{Telegram.WebApp.ready();Telegram.WebApp.expand();}catch(e){}}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
+let dp=null;const box=document.getElementById("install"),ios=document.getElementById("iosHint");
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone||(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData);
+const hidden=()=>{try{return localStorage.getItem("hideInstall")==="1"}catch(e){return false}};
+const hide=()=>{try{localStorage.setItem("hideInstall","1")}catch(e){}box.hidden=ios.hidden=true};
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;if(!standalone&&!hidden())box.hidden=false});
+document.getElementById("installBtn").onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;box.hidden=true};
+window.addEventListener("appinstalled",()=>{box.hidden=true});
+document.getElementById("installX").onclick=hide;document.getElementById("iosX").onclick=hide;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone&&!hidden())ios.hidden=false;
+</script>
+</body>
+</html>

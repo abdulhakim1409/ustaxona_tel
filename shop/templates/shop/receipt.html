@@ -1,0 +1,43 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Kvitansiya {{ order.code }}{% endblock %}
+{% block content %}
+<section style="max-width:600px;margin:0 auto">
+  <div class="c">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:12px">
+      <div>
+        <h2 style="margin:0">{{ shop.name }}</h2>
+        <p class="small">{{ shop.address }} · {{ shop.phone }}</p>
+      </div>
+      <div style="text-align:right">
+        <span class="badge">{{ order.code }}</span>
+        <p class="small">{{ order.created|date:"d.m.Y H:i" }}</p>
+      </div>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
+    <table>
+      <tr><th>Mijoz</th><td>{{ order.name }} ({{ order.phone }})</td></tr>
+      <tr><th>Qurilma</th><td>{{ order.device }} {{ order.model }}</td></tr>
+      <tr><th>Muammo</th><td>{{ order.problem }}{% if order.notes %} — {{ order.notes }}{% endif %}</td></tr>
+      <tr><th>Holat</th><td>{{ order.get_status_display }}</td></tr>
+      {% if order.public_note %}<tr><th>Usta xulosasi</th><td>{{ order.public_note }}</td></tr>{% endif %}
+      <tr>
+        <th>Narx</th>
+        <td>
+          {% if order.final_price %}<b>{{ order.final_price|intcomma }} so'm</b>
+          {% elif order.est_max %}{{ order.est_min|intcomma }} – {{ order.est_max|intcomma }} so'm (taxminiy)
+          {% else %}Diagnostikadan keyin{% endif %}
+        </td>
+      </tr>
+      <tr><th>To'lov holati</th><td>{% if order.paid %}✅ To'langan{% else %}⏳ To'lanmagan{% endif %}</td></tr>
+      {% if order.warranty_until %}
+        <tr><th>Kafolat muddati</th><td><b>{{ order.warranty_until|date:"d.m.Y" }} gacha</b> ({{ order.warranty_days }} kun)</td></tr>
+      {% endif %}
+    </table>
+    <p class="row no-print" style="margin-top:16px">
+      <button class="btn sm" onclick="window.print()">🖨 Chop etish / PDF saqlash</button>
+      <a class="btn sm g" href="{% url 'shop_detail' shop.slug %}">Saytga qaytish</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

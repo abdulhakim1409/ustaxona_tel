@@ -1,0 +1,20 @@
+{% extends "shop/base.html" %}
+{% block title %}Kirish — {{ ps.brand_name }}{% endblock %}
+{% block content %}
+<section style="max-width:440px;margin:0 auto">
+  <h2>Kabinetga kirish</h2>
+  <p class="sub">Ustaxona egasi yoki platforma admini sifatida kiring</p>
+  {% if err %}<div class="err">{{ err }}</div>{% endif %}
+  <form method="post" class="c">
+    {% csrf_token %}
+    <label>Login</label>
+    <input type="text" name="username" required autofocus>
+    <label>Parol</label>
+    <input type="password" name="password" required>
+    <p style="margin:16px 0 0">
+      <button class="btn" type="submit">Kirish</button>
+      <a class="btn g" href="{% url 'register_shop' %}">Ro'yxatdan o'tish</a>
+    </p>
+  </form>
+</section>
+{% endblock %}

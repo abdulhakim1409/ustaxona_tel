@@ -1,0 +1,105 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Obuna va oylik to'lov — {{ shop.name }}{% endblock %}
+{% block content %}
+<section>
+  {% with active_tab="billing" %}{% include "shop/panel_nav.html" %}{% endwith %}
+
+  <div class="grid" style="margin-bottom:20px">
+    <div class="c">
+      <div class="small">Joriy obuna holati</div>
+      <div class="kpi">{% if shop.is_active %}✅ Faol{% else %}⛔ Bloklangan{% endif %}</div>
+      <p>Holat: <b>{{ shop.get_sub_status_display }}</b></p>
+      <p>Tugash sanasi: <b>{{ shop.expires_at|date:"d.m.Y H:i" }}</b></p>
+      <p style="margin-top:8px">Oylik tarif: <b style="color:var(--ac2)">{{ shop.effective_fee|intcomma }} so'm / oy</b></p>
+    </div>
+
+    <div class="c">
+      <h3>1. Karta / Hisob raqam orqali to'lash</h3>
+      {% if ps.card_number %}
+        <p style="margin:6px 0">Karta: <b style="font-size:16px">{{ ps.card_number }}</b></p>
+        {% if ps.card_holder %}<p class="small">Egasi: {{ ps.card_holder }}</p>{% endif %}
+      {% endif %}
+      {% if ps.bank_details %}<p class="small" style="white-space:pre-line;margin-top:6px">{{ ps.bank_details }}</p>{% endif %}
+      {% if ps.support_tg or ps.support_phone %}
+        <p class="small" style="margin-top:8px">Savollar: {{ ps.support_phone }} {{ ps.support_tg }}</p>
+      {% endif %}
+
+      <hr style="border:0;border-top:1px solid var(--bd);margin:12px 0">
+      {% if form.errors %}<div class="err">{% for f, e in form.errors.items %}{{ e.0 }}<br>{% endfor %}</div>{% endif %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label>Necha oyga to'laysiz?</label>
+        <select name="months" id="monthsSel" onchange="updBill()">
+          <option value="1">1 oy — {{ shop.effective_fee|intcomma }} so'm</option>
+          <option value="2">2 oy</option>
+          <option value="3">3 oy</option>
+          <option value="6">6 oy</option>
+        </select>
+        <p class="small" id="billSum" style="margin-top:6px"></p>
+        <label>To'lov cheki (skrinshot/rasm)</label>
+        <input type="file" name="receipt" accept="image/*" required>
+        <label>Izoh (ixtiyoriy)</label>
+        <input type="text" name="comment" placeholder="O'tkazma vaqti yoki karta oxirgi 4 raqami">
+        <p style="margin-top:12px"><button class="btn sm" type="submit">Chekni yuborish</button></p>
+      </form>
+    </div>
+
+    <div class="c">
+      <h3>2. Onlayn to'lov (Payme / Click)</h3>
+      <p>To'lov o'tishi bilan obuna avtomatik ravishda 30 kunga uzaytiriladi.</p>
+      {% if has_payme or has_click %}
+        <form method="post" style="margin-top:12px">
+          {% csrf_token %}
+          <label>Oylar soni</label>
+          <select name="months">
+            <option value="1">1 oy ({{ shop.effective_fee|intcomma }} so'm)</option>
+            <option value="3">3 oy</option>
+          </select>
+          <div class="row" style="margin-top:12px">
+            {% if has_payme %}<button class="btn sm" type="submit" name="pay_action" value="payme">Payme orqali to'lash</button>{% endif %}
+            {% if has_click %}<button class="btn sm ok-btn" type="submit" name="pay_action" value="click">Click orqali to'lash</button>{% endif %}
+          </div>
+        </form>
+      {% else %}
+        <p class="small" style="margin-top:10px">Payme / Click tugmalari platforma egasi merchant kalitlarini kiritganda faollashadi. Hozircha karta orqali chek yuborishingiz mumkin.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="c">
+    <h3>To'lovlar tarixi</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Sana</th><th>Summa</th><th>Usul</th><th>Holat</th><th>Izoh</th></tr></thead>
+        <tbody>
+          {% for p in payments %}
+            <tr>
+              <td>{{ p.created|date:"d.m.Y H:i" }}</td>
+              <td><b>{{ p.amount|intcomma }} so'm</b> ({{ p.months }} oy)</td>
+              <td>{{ p.get_method_display }}</td>
+              <td>
+                <span class="badge {% if p.status == 'paid' %}green{% elif p.status == 'pending' %}amber{% else %}red{% endif %}">
+                  {{ p.get_status_display }}
+                </span>
+              </td>
+              <td>{{ p.comment|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="small">Hozircha to'lovlar yo'q.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<script>
+const fee={{ shop.effective_fee|stringformat:"d" }};
+function updBill(){
+ const m=+document.getElementById('monthsSel').value||1;
+ const sum=String(fee*m).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ document.getElementById('billSum').textContent='Jami to‘lov: '+sum+" so'm";
+}
+updBill();
+</script>
+{% endblock %}

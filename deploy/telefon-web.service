@@ -1,0 +1,12 @@
+[Unit]
+Description=Telefon ustaxonasi - sayt (gunicorn)
+After=network.target
+
+[Service]
+User=ustaxona
+WorkingDirectory=/opt/telefon_ustaxonasi
+ExecStart=/opt/telefon_ustaxonasi/.venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 2
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

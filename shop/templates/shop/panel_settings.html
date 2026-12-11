@@ -1,0 +1,53 @@
+{% extends "shop/base.html" %}
+{% block title %}Sozlamalar — {{ shop.name }}{% endblock %}
+{% block content %}
+<section>
+  {% with active_tab="settings" %}{% include "shop/panel_nav.html" %}{% endwith %}
+
+  {% if form.errors %}<div class="err">{% for f, e in form.errors.items %}{{ f }}: {{ e.0 }}<br>{% endfor %}</div>{% endif %}
+  <form method="post" class="c" style="max-width:680px">
+    {% csrf_token %}
+    <label>Ustaxona nomi</label>
+    <input type="text" name="name" required value="{{ form.name.value|default:'' }}">
+    <label>Qisqa tavsif</label>
+    <input type="text" name="tagline" value="{{ form.tagline.value|default:'' }}">
+    <label>Telefon</label>
+    <input type="tel" name="phone" required value="{{ form.phone.value|default:'' }}">
+    <label>Manzil</label>
+    <input type="text" name="address" value="{{ form.address.value|default:'' }}">
+    <label>Ish vaqti</label>
+    <input type="text" name="work_hours" value="{{ form.work_hours.value|default:'' }}">
+    <label>Xarita havolasi (Google / Yandex Maps)</label>
+    <input type="url" name="map_url" value="{{ form.map_url.value|default:'' }}">
+    <div class="row">
+      <div style="flex:1"><label>Kenglik (latitude)</label><input type="text" name="latitude" id="sLat" value="{{ form.latitude.value|default_if_none:'' }}"></div>
+      <div style="flex:1"><label>Uzunlik (longitude)</label><input type="text" name="longitude" id="sLon" value="{{ form.longitude.value|default_if_none:'' }}"></div>
+    </div>
+    <p style="margin-top:8px">
+      <button type="button" class="btn sm g" style="margin:0" onclick="grabShopLoc()">📍 Hozirgi joylashuvni olish</button>
+      <span id="sLocSt" class="small"></span>
+    </p>
+    <label>Kuryer narxi (so'm)</label>
+    <input type="number" name="delivery_fee" value="{{ form.delivery_fee.value|default:'25000' }}">
+    <label>Standart kafolat muddati (kun)</label>
+    <input type="number" name="warranty_default_days" value="{{ form.warranty_default_days.value|default:'90' }}">
+    <label>Admin Telegram ID'lari (vergul bilan, @{{ bot }} ga /myid yozing)</label>
+    <input type="text" name="tg_admin_ids" value="{{ form.tg_admin_ids.value|default:'' }}" placeholder="123456789, 987654321">
+    <label>Mijozlar to'lovi uchun karta (ixtiyoriy)</label>
+    <input type="text" name="customer_card" value="{{ form.customer_card.value|default:'' }}">
+    <p style="margin-top:16px"><button class="btn" type="submit">Saqlash</button></p>
+  </form>
+</section>
+<script>
+function grabShopLoc(){
+ const st=document.getElementById('sLocSt');
+ if(!navigator.geolocation){st.textContent='Brauzer geolokatsiyani qo‘llamaydi';return}
+ st.textContent='Aniqlanmoqda...';
+ navigator.geolocation.getCurrentPosition(p=>{
+  document.getElementById('sLat').value=p.coords.latitude.toFixed(6);
+  document.getElementById('sLon').value=p.coords.longitude.toFixed(6);
+  st.textContent='✅ Joylashuv olindi (Saqlash ni bosing)';
+ },()=>{st.textContent='Ruxsat berilmadi'});
+}
+</script>
+{% endblock %}

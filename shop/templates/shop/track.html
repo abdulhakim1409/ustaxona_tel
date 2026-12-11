@@ -1,0 +1,87 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Buyurtmani kuzatish{% endblock %}
+{% block content %}
+<section style="max-width:680px;margin:0 auto">
+  <h2>Buyurtmani kuzatish</h2>
+  <p class="sub">Buyurtma raqami va telefon raqamingizni kiriting</p>
+  {% if is_new and order %}
+    <div class="ok">✅ Buyurtmangiz qabul qilindi! Raqami: <b>{{ order.code }}</b>. Tez orada siz bilan bog'lanamiz.</div>
+  {% endif %}
+  <form method="get" class="c">
+    <label>Buyurtma raqami</label>
+    <input type="text" name="code" placeholder="UST-1001" value="{{ code }}">
+    <label>Telefon raqam</label>
+    <input type="tel" name="phone" placeholder="+998 90 123 45 67" value="{{ phone }}">
+    <p style="margin:14px 0 0"><button class="btn" type="submit">Tekshirish</button></p>
+  </form>
+
+  {% if order %}
+    <div class="c" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">{{ order.code }} · {{ order.device }} {{ order.model }}</h3>
+        {% if order.paid %}<span class="badge green">✅ To'langan</span>{% elif order.final_price %}<span class="badge amber">⏳ To'lanmagan</span>{% endif %}
+      </div>
+      {% if order.shop %}<p class="small">🏪 {{ order.shop.name }} · 📞 {{ order.shop.phone }}</p>{% endif %}
+      <p style="margin-top:8px">Muammo: <b>{{ order.problem }}</b>{% if order.notes %} — {{ order.notes }}{% endif %}</p>
+      {% if order.public_note %}<div class="warn" style="margin-top:10px">💬 Usta izohi: {{ order.public_note }}</div>{% endif %}
+
+      {% if order.status == "cancelled" %}
+        <div class="err" style="margin-top:10px">❌ Buyurtma bekor qilingan</div>
+      {% else %}
+        <ul class="steps">{% for s in steps %}<li class="{% if s.done %}on{% endif %}">{{ s.label }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      {% if order.est_max %}<p class="small">Taxminiy narx: {{ order.est_min|intcomma }} – {{ order.est_max|intcomma }} so'm</p>{% endif %}
+      {% if order.final_price %}<p style="margin-top:4px">Yakuniy narx: <b>{{ order.final_price|intcomma }} so'm</b></p>{% endif %}
+      {% if order.warranty_until %}<p style="margin-top:4px">🛡 Kafolat muddati: <b>{{ order.warranty_until|date:"d.m.Y" }}</b> gacha</p>{% endif %}
+
+      {% if order.status == "wait_approve" and order.final_price %}
+        <form method="post" class="warn" style="margin-top:12px">
+          {% csrf_token %}
+          <input type="hidden" name="code" value="{{ order.code }}">
+          <input type="hidden" name="phone" value="{{ phone }}">
+          <input type="hidden" name="action" value="approve">
+          <p style="margin-bottom:8px"><b>Diagnostika narxini tasdiqlaysizmi? ({{ order.final_price|intcomma }} so'm)</b></p>
+          <button class="btn sm ok-btn" type="submit" name="val" value="1">✅ Roziman, ta'mirlang</button>
+          <button class="btn sm red" type="submit" name="val" value="0">❌ Bekor qilish</button>
+        </form>
+      {% endif %}
+
+      {% if order.status == "done" and not order.rating %}
+        <form method="post" class="c" style="margin-top:14px;background:var(--bg)">
+          {% csrf_token %}
+          <input type="hidden" name="code" value="{{ order.code }}">
+          <input type="hidden" name="phone" value="{{ phone }}">
+          <input type="hidden" name="action" value="review">
+          <b>Xizmatni baholang</b>
+          <label>Baho (1 dan 5 gacha)</label>
+          <select name="rating" required>
+            <option value="5">⭐⭐⭐⭐⭐ (A'lo)</option>
+            <option value="4">⭐⭐⭐⭐ (Yaxshi)</option>
+            <option value="3">⭐⭐⭐ (O'rtacha)</option>
+            <option value="2">⭐⭐ (Qoniqarsiz)</option>
+            <option value="1">⭐ (Yomon)</option>
+          </select>
+          <label>Fikringiz (ixtiyoriy)</label>
+          <textarea name="review_text" placeholder="Ustaxona xizmati haqida fikringiz..."></textarea>
+          <p style="margin-top:10px"><button class="btn sm" type="submit">Baho yuborish</button></p>
+        </form>
+      {% elif order.rating %}
+        <p class="small" style="margin-top:8px">Sizning bahoingiz: {{ order.rating }}/5 ⭐ {% if order.review_text %}— "{{ order.review_text }}"{% endif %}</p>
+      {% endif %}
+
+      <div class="row" style="margin-top:14px">
+        {% if order.shop %}
+          <a class="btn sm g" style="margin:0" href="{% url 'order_receipt' order.shop.slug order.id %}?phone={{ phone|urlencode }}" target="_blank">🧾 Kvitansiya / Kafolat</a>
+        {% endif %}
+        {% if not order.tg_user_id %}
+          <a class="btn sm" href="https://t.me/{{ bot }}?start={{ order.code }}" target="_blank">✈️ Telegramda xabar olish</a>
+        {% endif %}
+      </div>
+    </div>
+  {% elif searched %}
+    <div class="err" style="margin-top:16px">Buyurtma topilmadi. Buyurtma raqami va telefon raqamingizni tekshiring.</div>
+  {% endif %}
+</section>
+{% endblock %}

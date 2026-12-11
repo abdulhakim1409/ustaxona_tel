@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Telefon ustaxonasi: qo'llanma</title><style>
+:root{--bg:#f4f7fb;--card:#fff;--tx:#14213d;--mu:#5b6b85;--ac:#1f6feb;--bd:#dde4ee;--code:#0f1b2d}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1420;--card:#16202f;--tx:#eaf0fa;--mu:#9fb0c8;--ac:#4c8dff;--bd:#26344a;--code:#0a111c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;margin:0 0 8px}h2{font-size:23px;margin:38px 0 12px;padding-top:6px;border-top:1px solid var(--bd)}
+blockquote{margin:12px 0;padding:12px 16px;background:var(--card);border-left:4px solid var(--ac);border-radius:8px;color:var(--mu)}
+pre{background:var(--code);color:#e6edf7;padding:14px 16px;border-radius:12px;overflow-x:auto;font-size:14px;line-height:1.5}
+code{font-family:Consolas,"SF Mono",monospace;font-size:.9em}p code,li code,td code{background:rgba(31,111,235,.12);color:var(--ac);padding:2px 6px;border-radius:6px}
+pre code{background:none;color:inherit;padding:0}
+.tw{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:15px}
+th{background:var(--ac);color:#fff;text-align:left;padding:10px 12px}td{padding:10px 12px;border-top:1px solid var(--bd);vertical-align:top}
+ul,ol{padding-left:22px}li{margin:4px 0}a{color:var(--ac)}
+</style></head><body><div class="w"><h1>🔧 Telefon ustaxonasi</h1>
+<blockquote>Telefon, kompyuter va kalonka ta'mirlash xizmati: <strong>veb-sayt + admin panel + Telegram bot</strong>. Hammasi bitta Django loyihasida va bitta bazada ishlaydi.</blockquote>
+<h2>✨ Imkoniyatlar</h2>
+<ul><li>🛠 Buyurtma berish: saytda ham, Telegram botda ham</li><li>💰 Narxni oldindan hisoblash (xizmat tanlansa, narx va muddat chiqadi)</li><li>🚚 Kuryer olib ketish va yetkazib berish</li><li>🔔 Yangi buyurtma adminga Telegramda darhol keladi</li><li>✅ Admin buyurtmani botda, saytdagi panelda yoki admin sahifasida qabul qiladi</li><li>📦 Mijoz buyurtma holatini saytda va botda kuzatadi</li><li>⭐ Buyurtma topshirilgach, mijozdan baho so'raladi</li></ul>
+<h2>📁 Loyiha tuzilishi</h2>
+<pre><code>telefon_ustaxonasi/
+├── manage.py
+├── requirements.txt
+├── .env.example          → nusxalab .env qiling
+├── tunnel.ps1            → vaqtincha ochiq https manzil (Windows)
+├── config/               → Django sozlamalari
+├── shop/                 → asosiy ilova
+│   ├── models.py         → xizmatlar va buyurtmalar
+│   ├── views.py          → sayt va /panel/
+│   ├── telegram.py       → Telegram xabarnomalari
+│   ├── templates/        → sahifalar
+│   └── management/commands/
+│       ├── runbot.py     → Telegram botni ishga tushiradi
+│       ├── seed.py       → boshlang&#x27;ich xizmatlar
+│       └── testbot.py    → bot sozlamalarini tekshiradi
+└── deploy/               → serverga joylash (24/7)</code></pre>
+<h2>🚀 Tezkor ishga tushirish (Windows)</h2>
+<p>VS Code'da loyiha papkasini oching (<strong>File → Open Folder</strong>), terminalda ketma-ket bajaring:</p>
+<pre><code>python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env</code></pre>
+<p><code>.env</code> faylini to'ldiring (pastdagi jadvalga qarang), so'ng:</p>
+<pre><code>python manage.py makemigrations shop
+python manage.py migrate
+python manage.py seed
+python manage.py createsuperuser
+python manage.py runserver</code></pre>
+<ul><li>🌍 Sayt: http://127.0.0.1:8000</li><li>🔑 Admin: http://127.0.0.1:8000/admin</li><li>🖥 Buyurtmalar paneli: http://127.0.0.1:8000/panel/</li></ul>
+<p><strong>Botni ishga tushirish</strong> uchun <strong>ikkinchi terminal</strong> oching (shu papkada, <code>.venv</code> yoqilgan):</p>
+<pre><code>python manage.py runbot</code></pre>
+<h2>⚙️ .env sozlamalari</h2>
+<div class='tw'><table><thead><tr><th>Kalit</th><th>Nima uchun</th><th>Namuna</th></tr></thead><tbody><tr><td><code>BOT_TOKEN</code></td><td>@BotFather bergan token</td><td><code>123456:ABC...</code></td></tr><tr><td><code>BOT_USERNAME</code></td><td>Bot nomi (@ belgisiz)</td><td><code>telefon_ustaxonasi_bot</code></td></tr><tr><td><code>ADMIN_IDS</code></td><td>Admin Telegram ID'lari (vergul bilan)</td><td><code>123456789,987654321</code></td></tr><tr><td><code>SITE_URL</code></td><td>Saytning ochiq <strong>https</strong> manzili</td><td><code>https://sayt.uz</code></td></tr><tr><td><code>DELIVERY_FEE</code></td><td>Kuryer narxi (so'm)</td><td><code>25000</code></td></tr><tr><td><code>PAYMENT_TOKEN</code></td><td>Click/Payme provayder tokeni (ixtiyoriy)</td><td><code>398062629:LIVE:...</code></td></tr><tr><td><code>SECRET_KEY</code></td><td>Django maxfiy kaliti</td><td>uzun tasodifiy matn</td></tr><tr><td><code>DEBUG</code></td><td>Ishlab chiqish rejimi (serverda <code>0</code>)</td><td><code>1</code></td></tr><tr><td><code>ALLOWED_HOSTS</code></td><td>Ruxsat etilgan domenlar</td><td><code>*</code></td></tr></tbody></table></div>
+<blockquote>💡 <strong>Telegram ID</strong> nima? Faqat raqamlardan iborat kod. Botga <code>/myid</code> yozsangiz yoki @userinfobot'dan so'rasangiz, aytib beradi.</blockquote>
+<h2>🌐 Botda sayt tugmasi</h2>
+<p>Telegram faqat <strong>https</strong> manzilni qabul qiladi, <code>127.0.0.1</code> ishlamaydi. Sinash uchun vaqtincha manzil olish (3 ta alohida terminal, hammasida <code>.venv</code> yoqilgan):</p>
+<div class='tw'><table><thead><tr><th>№</th><th>Terminal</th><th>Buyruq</th></tr></thead><tbody><tr><td>1</td><td>Sayt</td><td><code>python manage.py runserver</code></td></tr><tr><td>2</td><td>Tunnel</td><td><code>.\tunnel.ps1</code> (manzilni <code>.env</code> ga o'zi yozadi)</td></tr><tr><td>3</td><td>Bot</td><td><code>python manage.py runbot</code></td></tr></tbody></table></div>
+<p>Tunnelni qayta yoqsangiz manzil <strong>o'zgaradi</strong>: skriptni qayta ishga tushiring va <code>runbot</code> ni ham qayta yoqing.</p>
+<p>Doimiy manzil uchun saytni serverga joylang: <a href="deploy/DEPLOY.md">deploy/DEPLOY.md</a>.</p>
+<h2>👨‍💼 Admin buyurtmani qayerda ko'radi</h2>
+<ol><li><strong>Telegram xabari</strong>: yangi buyurtma kelishi bilan (ism, telefon, Telegram, manzil, narx) va tagida holat tugmalari.</li><li><strong>Botdagi tugmalar</strong>: <code>🆕 Yangi buyurtmalar</code> va <code>📋 Faol buyurtmalar</code> (faqat adminlarda chiqadi).</li><li><strong>Sayt paneli</strong> <code>/panel/</code>: tablar, qabul qilish, yakuniy narx.</li><li><strong>Django admin</strong> <code>/admin/</code>: to'liq jadval, qidiruv, xizmat va narxlarni tahrirlash.</li></ol>
+<h2>🔄 Buyurtma holatlari</h2>
+<p>🆕 Yangi → ✅ Qabul qilindi → 🔍 Diagnostika → 🔧 Ta'mirlanmoqda → 📦 Tayyor → 🚚 Yetkazilmoqda → 🏁 Topshirildi (yoki ❌ Bekor qilindi)</p>
+<p>Holat o'zgarsa, mijozga (Telegram ulangan bo'lsa) avtomatik xabar boradi.</p>
+<h2>🤖 Bot buyruqlari</h2>
+<div class='tw'><table><thead><tr><th>Buyruq</th><th>Kim uchun</th><th>Vazifasi</th></tr></thead><tbody><tr><td><code>/start</code></td><td>Hamma</td><td>Boshlash va menyu</td></tr><tr><td><code>/cancel</code></td><td>Hamma</td><td>Buyurtma berishni bekor qilish</td></tr><tr><td><code>/sayt</code></td><td>Hamma</td><td>Saytga havola</td></tr><tr><td><code>/myid</code></td><td>Hamma</td><td>Telegram ID'ni bilish</td></tr><tr><td><code>/orders</code></td><td>Admin</td><td>Faol buyurtmalar</td></tr><tr><td><code>/stats</code></td><td>Admin</td><td>Statistika va o'rtacha baho</td></tr></tbody></table></div>
+<h2>🧰 Foydali buyruqlar</h2>
+<div class='tw'><table><thead><tr><th>Buyruq</th><th>Vazifasi</th></tr></thead><tbody><tr><td><code>python manage.py runserver</code></td><td>Saytni ishga tushiradi</td></tr><tr><td><code>python manage.py runbot</code></td><td>Telegram botni ishga tushiradi</td></tr><tr><td><code>python manage.py seed</code></td><td>Boshlang'ich xizmat va narxlarni qo'shadi</td></tr><tr><td><code>python manage.py testbot</code></td><td>Token va adminga xabar borishini tekshiradi</td></tr><tr><td><code>python manage.py createsuperuser</code></td><td>Admin akkaunt yaratadi</td></tr></tbody></table></div>
+<h2>🛟 Muammolar va yechimlar</h2>
+<div class='tw'><table><thead><tr><th>Muammo</th><th>Yechim</th></tr></thead><tbody><tr><td><code>source</code> buyrug'i topilmadi</td><td>Windows'da <code>.venv\Scripts\Activate.ps1</code> ishlating</td></tr><tr><td><code>Activate.ps1</code> bloklangan</td><td><code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned</code></td></tr><tr><td><code>manage.py</code> topilmadi</td><td>Loyiha papkasiga <code>cd</code> qiling (<code>manage.py</code> shu yerda)</td></tr><tr><td>Adminga xabar kelmayapti</td><td><code>python manage.py testbot</code>; <code>ADMIN_IDS</code> haqiqiy ID bo'lsin; botga <code>/start</code> yozing</td></tr><tr><td>Sayt tugmasi ko'rinmayapti</td><td><code>SITE_URL</code> https bo'lsin, <code>runbot</code> ni qayta yoqing, <code>/start</code> yozing</td></tr><tr><td>"Can't reach this page"</td><td>Tunnel o'chgan yoki <code>SITE_URL</code> namuna holida; <code>.\tunnel.ps1</code> ni qayta yoqing</td></tr><tr><td><code>createsuperuser</code> da xato</td><td>Username so'ralganda buyruq emas, nom yozing (masalan <code>admin</code>)</td></tr><tr><td>Bot xato beradi (conflict)</td><td>Bir token bilan ikkita <code>runbot</code> ishlamasin</td></tr></tbody></table></div>
+<h2>☁️ 24/7 ishlashi uchun</h2>
+<p>Loyihani VPS serverga joylang: qadamma-qadam qo'llanma <a href="deploy/DEPLOY.md">deploy/DEPLOY.md</a> faylida.</p></div></body></html>

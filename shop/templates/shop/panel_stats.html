@@ -1,0 +1,47 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Statistika — {{ shop.name }}{% endblock %}
+{% block content %}
+<section>
+  {% with active_tab="stats" %}{% include "shop/panel_nav.html" %}{% endwith %}
+
+  <div class="grid">
+    <div class="c">
+      <div class="small">Jami buyurtmalar</div>
+      <div class="kpi">{{ total_orders }}</div>
+      <div class="small">Faol: {{ active_orders }} · Topshirilgan: {{ done_orders }}</div>
+    </div>
+    <div class="c">
+      <div class="small">Shu oydagi tushum</div>
+      <div class="kpi">{{ month_rev|intcomma }} so'm</div>
+      <div class="small">Sof foyda: {{ month_profit|intcomma }} so'm</div>
+    </div>
+    <div class="c">
+      <div class="small">Umumiy tushum / Foyda</div>
+      <div class="kpi">{{ total_profit|intcomma }} so'm</div>
+      <div class="small">Tushum: {{ total_rev|intcomma }} · Qism: {{ total_parts|intcomma }}</div>
+    </div>
+    <div class="c">
+      <div class="small">O'rtacha mijoz bahosi</div>
+      <div class="kpi">⭐ {{ avg_rating }}</div>
+      <div class="small">5 ballik tizimda</div>
+    </div>
+  </div>
+
+  <div class="c" style="margin-top:16px">
+    <h3>Ko'p murojaat qilingan muammolar</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Qurilma</th><th>Muammo</th><th>Soni</th></tr></thead>
+        <tbody>
+          {% for p in top_problems %}
+            <tr><td>{{ p.device }}</td><td>{{ p.problem }}</td><td><b>{{ p.cnt }}</b></td></tr>
+          {% empty %}
+            <tr><td colspan="3" class="small">Hozircha ma'lumot yo'q.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

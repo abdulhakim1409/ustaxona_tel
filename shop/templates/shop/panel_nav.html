@@ -1,0 +1,33 @@
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+  <div>
+    <h2 style="margin:0">{{ shop.name }} — Kabinet</h2>
+    <p class="small" style="margin:2px 0 0">
+      Vitrina: <a href="{% url 'shop_detail' shop.slug %}" target="_blank">/s/{{ shop.slug }}/</a> ·
+      Bot: <a href="https://t.me/{{ bot }}?start=shop_{{ shop.slug }}" target="_blank">@{{ bot }}</a>
+    </p>
+  </div>
+  <div>
+    {% if shop.is_active %}
+      <span class="badge {% if shop.days_left <= 5 %}amber{% else %}green{% endif %}">
+        Obuna: {{ shop.days_left }} kun qoldi ({{ shop.expires_at|date:"d.m.Y" }})
+      </span>
+    {% else %}
+      <span class="badge red">⛔ Obuna tugagan</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if shop.is_active and shop.days_left <= 5 %}
+  <div class="warn">
+    ⚠️ Obuna muddati tugashiga <b>{{ shop.days_left }} kun</b> qoldi! Uzilish bo'lmasligi uchun
+    <a href="{% url 'shop_billing' shop.slug %}"><b>oylik to'lovni amalga oshiring</b></a>.
+  </div>
+{% endif %}
+
+<div class="tabs">
+  <a href="{% url 'panel' shop.slug %}" class="{% if active_tab == 'orders' %}on{% endif %}">📋 Buyurtmalar</a>
+  <a href="{% url 'panel_services' shop.slug %}" class="{% if active_tab == 'services' %}on{% endif %}">🛠 Xizmatlar va narxlar</a>
+  <a href="{% url 'panel_stats' shop.slug %}" class="{% if active_tab == 'stats' %}on{% endif %}">📊 Statistika va foyda</a>
+  <a href="{% url 'panel_settings' shop.slug %}" class="{% if active_tab == 'settings' %}on{% endif %}">⚙️ Sozlamalar</a>
+  <a href="{% url 'shop_billing' shop.slug %}" class="{% if active_tab == 'billing' %}on{% endif %}">💳 Obuna va to'lov</a>
+</div>

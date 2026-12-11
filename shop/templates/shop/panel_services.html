@@ -1,0 +1,71 @@
+{% extends "shop/base.html" %}
+{% load humanize %}
+{% block title %}Xizmatlar — {{ shop.name }}{% endblock %}
+{% block content %}
+<section>
+  {% with active_tab="services" %}{% include "shop/panel_nav.html" %}{% endwith %}
+
+  <div class="grid" style="margin-bottom:20px">
+    <form method="post" class="c">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_cat">
+      <h3>Yangi qurilma turi</h3>
+      <label>Nomi</label>
+      <input type="text" name="name" required placeholder="Masalan: Planshet">
+      <label>Belgi (emoji)</label>
+      <input type="text" name="icon" value="📱" maxlength="4">
+      <label>Tartib</label>
+      <input type="number" name="order" value="0">
+      <p style="margin-top:12px"><button class="btn sm" type="submit">Qo'shish</button></p>
+    </form>
+
+    <form method="post" class="c">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_svc">
+      <h3>Yangi xizmat qo'shish</h3>
+      <label>Qurilma turi</label>
+      <select name="category" required>
+        {% for c in categories %}<option value="{{ c.id }}">{{ c.icon }} {{ c.name }}</option>{% endfor %}
+      </select>
+      <label>Xizmat nomi</label>
+      <input type="text" name="name" required placeholder="Masalan: Oyna almashtirish">
+      <div class="row">
+        <input type="number" name="price_min" placeholder="Narx dan" value="0" style="flex:1">
+        <input type="number" name="price_max" placeholder="Narx gacha" value="0" style="flex:1">
+      </div>
+      <label>Muddat</label>
+      <input type="text" name="days" value="1–2 kun">
+      <p style="margin-top:12px"><button class="btn sm" type="submit">Qo'shish</button></p>
+    </form>
+  </div>
+
+  {% for c in categories %}
+    <div class="c ord">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">{{ c.icon }} {{ c.name }}</h3>
+        <form method="post" onsubmit="return confirm('Kategoriyani o‘chirasizmi?')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="del_cat">
+          <input type="hidden" name="cat_id" value="{{ c.id }}">
+          <button class="btn sm red" type="submit">O'chirish</button>
+        </form>
+      </div>
+      {% for s in c.services.all %}
+        <form method="post" class="row" style="padding:6px 0;border-top:1px dashed var(--bd)">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="edit_svc">
+          <input type="hidden" name="svc_id" value="{{ s.id }}">
+          <input type="text" name="name" value="{{ s.name }}" style="flex:2;min-width:160px">
+          <input type="number" name="price_min" value="{{ s.price_min }}" style="max-width:110px" title="Narx dan">
+          <input type="number" name="price_max" value="{{ s.price_max }}" style="max-width:110px" title="Narx gacha">
+          <input type="text" name="days" value="{{ s.days }}" style="max-width:110px" title="Muddat">
+          <button class="btn sm g" type="submit">Saqlash</button>
+          <button class="btn sm red" type="submit" name="action" value="del_svc" onclick="return confirm('O‘chirilsinmi?')">✕</button>
+        </form>
+      {% empty %}
+        <p class="small">Xizmatlar yo'q.</p>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "shop/base.html" %}
+{% block title %}Internet yo'q{% endblock %}
+{% block content %}
+<section style="text-align:center;padding:60px 0">
+<div style="font-size:64px">📡</div>
+<h2>Internet aloqasi yo'q</h2>
+<p class="sub">Aloqa tiklangach sahifa o'zi ochiladi. Shoshilinch bo'lsa, bizga qo'ng'iroq qiling.</p>
+<button class="btn" onclick="location.reload()">Qayta urinish</button>
+</section>
+<script>window.addEventListener('online',()=>location.reload())</script>
+{% endblock %}

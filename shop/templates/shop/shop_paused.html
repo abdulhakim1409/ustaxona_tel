@@ -1,0 +1,19 @@
+{% extends "shop/base.html" %}
+{% block title %}{{ shop.name }} — Vaqtincha to'xtatilgan{% endblock %}
+{% block content %}
+<section style="max-width:560px;margin:40px auto;text-align:center">
+  <div class="c">
+    <div class="i">⏸️</div>
+    <h2>{{ shop.name }} vaqtincha faol emas</h2>
+    <p style="margin-top:8px">Ushbu ustaxonaning onlayn buyurtma qabul qilish xizmati obuna muddati tugagani sababli vaqtincha to'xtatilgan.</p>
+    <p class="small" style="margin-top:12px">📞 Ustaxona telefoni: <b>{{ shop.phone }}</b></p>
+    <p style="margin-top:18px">
+      <a class="btn sm" href="{% url 'shop_track' shop.slug %}">Oldingi buyurtmani kuzatish</a>
+      <a class="btn sm g" href="{% url 'index' %}">Boshqa ustaxonalar</a>
+    </p>
+    {% if user.is_authenticated and shop.owner_id == user.id %}
+      <p style="margin-top:14px"><a class="btn sm ok-btn" href="{% url 'shop_billing' shop.slug %}">💳 Obunani faollashtirish</a></p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

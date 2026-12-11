@@ -1,0 +1,27 @@
+{% extends "shop/base.html" %}
+{% block title %}Ustaxona ochish — {{ ps.brand_name }}{% endblock %}
+{% block content %}
+<section style="max-width:520px;margin:0 auto">
+  <h2>Yangi ustaxona ochish</h2>
+  <p class="sub">{{ ps.trial_days }} kun bepul sinov davri. Ro'yxatdan o'tgach xizmatlar va narxlar avtomatik qo'shiladi.</p>
+  {% if form.errors %}
+    <div class="err">{% for f, e in form.errors.items %}{{ e.0 }}<br>{% endfor %}</div>
+  {% endif %}
+  <form method="post" class="c">
+    {% csrf_token %}
+    <label>Ustaxona nomi</label>
+    <input type="text" name="shop_name" required placeholder="Masalan: Tez Ta'mir Servis" value="{{ form.shop_name.value|default:'' }}">
+    <label>Telefon raqamingiz</label>
+    <input type="tel" name="phone" required placeholder="+998 90 123 45 67" value="{{ form.phone.value|default:'' }}">
+    <label>Manzil</label>
+    <input type="text" name="address" placeholder="Masalan: Toshloq tumani..." value="{{ form.address.value|default:'' }}">
+    <label>Telegram ID (buyurtmalar kelishi uchun, @{{ bot }} ga /myid yozing)</label>
+    <input type="text" name="tg_admin_id" placeholder="Masalan: 123456789" value="{{ form.tg_admin_id.value|default:'' }}">
+    <label>Kabinet uchun login</label>
+    <input type="text" name="username" required placeholder="lotin harflarida" value="{{ form.username.value|default:'' }}">
+    <label>Parol (kamida 6 ta belgi)</label>
+    <input type="password" name="password" required>
+    <p style="margin:16px 0 0"><button class="btn" type="submit">Ustaxonani yaratish</button></p>
+  </form>
+</section>
+{% endblock %}
