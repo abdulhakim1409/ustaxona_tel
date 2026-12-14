@@ -53,7 +53,7 @@ if DATABASE_URL:
     import dj_database_url
     DATABASES = {
         "default": dj_database_url.parse(
-            DATABASE_URL, conn_max_age=600, ssl_require=True
+            DATABASE_URL, conn_max_age=600, conn_health_checks=True, ssl_require=True
         )
     }
 else:
@@ -80,7 +80,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Telegram va biznes sozlamalari
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-BOT_USERNAME = os.getenv("BOT_USERNAME", "telefon_ustaxonasi_bot")
+BOT_USERNAME = os.getenv("BOT_USERNAME", "telustaxonabot")
 RENDER_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME", "")
 SITE_URL = os.getenv("SITE_URL", "").rstrip("/") or (f"https://{RENDER_HOSTNAME}" if RENDER_HOSTNAME else "")
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL.startswith("https://") else []
@@ -97,7 +97,7 @@ PAYME_SECRET_KEY = os.getenv("PAYME_SECRET_KEY", "")
 CLICK_SERVICE_ID = os.getenv("CLICK_SERVICE_ID", "")
 CLICK_MERCHANT_ID = os.getenv("CLICK_MERCHANT_ID", "")
 CLICK_SECRET_KEY = os.getenv("CLICK_SECRET_KEY", "")
-CONTACT_TEXT = "📞 +998 91 655 14 09\\n🕘 Har kuni 09:00–20:00\\n📍 Toshloq tumani"
+CONTACT_TEXT = "📞 +998 91 655 14 09\n🕘 Har kuni 09:00–20:00\n📍 Toshloq tumani"
 
 LOGGING = {
     "version": 1,

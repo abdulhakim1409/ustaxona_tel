@@ -1757,13 +1757,16 @@ def build_bot_and_dp():
 def process_webhook_update(raw_update: dict):
     """Telegram webhook orqali kelgan update ni qayta ishlaydi (WSGI/ASGI uchun)."""
     from asgiref.sync import async_to_sync
+    from django.db import close_old_connections
 
     async def _feed():
+        await sync_to_async(close_old_connections)()
         bot, dp = build_bot_and_dp()
         try:
             await dp.feed_raw_update(bot, raw_update)
         finally:
             await bot.session.close()
+            await sync_to_async(close_old_connections)()
 
     async_to_sync(_feed)()
 
