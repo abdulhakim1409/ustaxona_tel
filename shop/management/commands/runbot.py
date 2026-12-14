@@ -632,7 +632,12 @@ async def pick_shop(c: CallbackQuery, state: FSMContext):
 async def start_shop_order(m: Message, state: FSMContext, shop: Shop, edit=False):
     await state.update_data(shop_id=shop.id)
     kb = InlineKeyboardBuilder()
+    seen_cats = set()
     async for cat in Category.objects.filter(shop=shop):
+        key = cat.name.strip().lower()
+        if key in seen_cats:
+            continue
+        seen_cats.add(key)
         kb.button(text=f"{cat.icon} {cat.name}", callback_data=f"dev:{cat.id}")
     kb.adjust(1)
     if not kb.buttons:
@@ -649,8 +654,23 @@ async def start_shop_order(m: Message, state: FSMContext, shop: Shop, edit=False
 @router.callback_query(Flow.device, F.data.startswith("dev:"))
 async def pick_device(c: CallbackQuery, state: FSMContext):
     cid = int(c.data[4:])
+    cat = await Category.objects.filter(pk=cid).afirst()
+    services = [s async for s in Service.objects.filter(category_id=cid)]
+    if not cat or not services:
+        return await c.answer("Bu bo'limda xizmat topilmadi.", show_alert=True)
+    if len(services) == 1 and "boshqa" in services[0].name.lower():
+        s = services[0]
+        await state.update_data(sid=s.id)
+        await state.set_state(Flow.model)
+        await c.message.edit_text(f"{cat.icon} {cat.name}")
+        kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=BACK_TEXT)]], resize_keyboard=True)
+        await c.message.answer(
+            "Qurilma nomi va modelini yozing (masalan: Planshet iPad, Smart soat):",
+            reply_markup=kb,
+        )
+        return await c.answer()
     kb = InlineKeyboardBuilder()
-    async for s in Service.objects.filter(category_id=cid):
+    for s in services:
         kb.button(text=s.name, callback_data=f"prob:{s.id}")
     kb.button(text=BACK_TEXT, callback_data="back:device")
     kb.adjust(1)

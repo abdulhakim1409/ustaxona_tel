@@ -585,3 +585,66 @@ class BotBillingTests(TransactionTestCase):
         asyncio.run(save_shop_pin(DummyPinMsg(), DummyPinState()))
         shop.refresh_from_db()
         self.assertEqual((shop.latitude, shop.longitude), (40.481234, 71.771234))
+
+    def test_bot_deduplicates_categories_and_skips_other_problem_button(self):
+        import asyncio
+        from .models import Category, Service
+        from .management.commands.runbot import Flow, pick_device, start_shop_order
+
+        owner = User.objects.create_user("dupowner", password="password123")
+        shop = Shop.objects.create(
+            owner=owner,
+            name="Dup Servis",
+            slug="dup-servis",
+            phone="+998901234567",
+            sub_status="active",
+            expires_at=timezone.now() + timedelta(days=10),
+        )
+        seed_shop_services(shop)
+        # Deliberately create a duplicate category to ensure start_shop_order shows each once
+        dup = Category.objects.create(shop=shop, name="Telefon", icon="📱", order=99)
+        Service.objects.create(category=dup, name="Ekran almashtirish", price_min=100, price_max=200, days="1 kun")
+
+        class DummyState:
+            def __init__(self):
+                self.data = {}
+                self.state = None
+
+            async def update_data(self, **kwargs):
+                self.data.update(kwargs)
+
+            async def set_state(self, s):
+                self.state = s
+
+            async def clear(self):
+                pass
+
+        sent = []
+
+        class DummyMsg:
+            async def answer(self, text, reply_markup=None):
+                sent.append(("answer", text, reply_markup))
+
+            async def edit_text(self, text, reply_markup=None):
+                sent.append(("edit", text, reply_markup))
+
+        st = DummyState()
+        asyncio.run(start_shop_order(DummyMsg(), st, shop))
+        btns = [b.text for row in sent[0][2].inline_keyboard for b in row]
+        self.assertEqual(btns.count("📱 Telefon"), 1)
+
+        other_cat = Category.objects.get(shop=shop, name="Boshqa qurilma")
+        other_svc = other_cat.services.first()
+        sent.clear()
+
+        class DummyCb:
+            data = f"dev:{other_cat.id}"
+            message = DummyMsg()
+
+            async def answer(self, text="", show_alert=False):
+                self.ans = text
+
+        asyncio.run(pick_device(DummyCb(), st))
+        self.assertEqual(st.state, Flow.model)
+        self.assertEqual(st.data.get("sid"), other_svc.id)
+        self.assertFalse(any("Boshqa muammo" in str(item) for item in sent))
