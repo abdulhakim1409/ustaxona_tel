@@ -5,6 +5,7 @@ import io
 import json
 import logging
 import os
+import threading
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F, Router
@@ -1740,6 +1741,9 @@ async def subscription_loop():
         await asyncio.sleep(900)
 
 
+_webhook_lock = threading.Lock()
+
+
 def build_bot_and_dp():
     proxy = (
         os.getenv("HTTPS_PROXY")
@@ -1749,6 +1753,9 @@ def build_bot_and_dp():
     )
     session = AiohttpSession(proxy=proxy) if proxy else None
     bot = Bot(settings.BOT_TOKEN, session=session, default=DefaultBotProperties(parse_mode="HTML"))
+    if router.parent_router is not None:
+        # Har bir webhook chaqiruvi toza Dispatcher/event-loop bilan ishlashi uchun router ajratiladi
+        router._parent_router = None
     dp = Dispatcher(storage=DjangoDBStorage())
     dp.include_router(router)
     return bot, dp
@@ -1768,7 +1775,8 @@ def process_webhook_update(raw_update: dict):
             await bot.session.close()
             await sync_to_async(close_old_connections)()
 
-    async_to_sync(_feed)()
+    with _webhook_lock:
+        async_to_sync(_feed)()
 
 
 async def configure_bot_ui(bot: Bot):

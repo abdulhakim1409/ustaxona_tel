@@ -648,3 +648,31 @@ class BotBillingTests(TransactionTestCase):
         self.assertEqual(st.state, Flow.model)
         self.assertEqual(st.data.get("sid"), other_svc.id)
         self.assertFalse(any("Boshqa muammo" in str(item) for item in sent))
+
+    def test_webhook_handles_multiple_updates_without_router_error(self):
+        import json
+        from unittest.mock import patch
+        from django.test import override_settings
+        from .telegram import webhook_secret
+
+        with override_settings(BOT_TOKEN="123456:TESTTOKEN", SECRET_KEY="sec"):
+            sec = webhook_secret()
+            payload = {
+                "update_id": 1001,
+                "message": {
+                    "message_id": 1,
+                    "date": 1700000000,
+                    "chat": {"id": 999001, "type": "private", "first_name": "Test"},
+                    "from": {"id": 999001, "is_bot": False, "first_name": "Test"},
+                    "text": "/start",
+                    "entities": [{"offset": 0, "length": 6, "type": "bot_command"}],
+                },
+            }
+            with patch("aiogram.client.bot.Bot.__call__", return_value=None):
+                url = reverse("telegram_webhook", kwargs={"secret": sec})
+                r1 = self.client.post(url, data=json.dumps(payload), content_type="application/json")
+                payload["update_id"] = 1002
+                payload["message"]["message_id"] = 2
+                r2 = self.client.post(url, data=json.dumps(payload), content_type="application/json")
+            self.assertEqual(r1.status_code, 200)
+            self.assertEqual(r2.status_code, 200)
