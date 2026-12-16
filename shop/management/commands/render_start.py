@@ -38,6 +38,10 @@ class Command(BaseCommand):
                 shop.save(update_fields=["tg_admin_ids"])
             self.stdout.write(self.style.SUCCESS("Boshlang'ich ustaxona va xizmatlar yaratildi."))
 
+        self.stdout.write(
+            f"render_start status: has_bot_token={bool(settings.BOT_TOKEN)} "
+            f"has_owner_ids={bool(settings.OWNER_IDS)} site_url={settings.SITE_URL!r}"
+        )
         if settings.BOT_TOKEN and settings.SITE_URL.startswith("https://"):
             from shop.management.commands.runbot import build_bot_and_dp, configure_bot_ui
             from shop.telegram import webhook_secret
@@ -64,6 +68,8 @@ class Command(BaseCommand):
         else:
             self.stdout.write("BOT_TOKEN yoki SITE_URL yo'q: Telegram webhook hozircha sozlanmadi.")
 
+        sys.stdout.flush()
+        sys.stderr.flush()
         port = os.getenv("PORT", "10000")
         os.execvp("gunicorn", [
             "gunicorn", "config.wsgi:application",
