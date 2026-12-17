@@ -69,6 +69,16 @@ BACK_TEXT = "⬅️ Orqaga"
 PAGE_SIZE = 5
 
 
+async def safe_edit_text(msg: Message, text: str, reply_markup=None):
+    """Bir xil matnga bosilganda TelegramBadRequest (message is not modified) xatosini yutadi."""
+    try:
+        return await msg.edit_text(text, reply_markup=reply_markup)
+    except TelegramBadRequest as exc:
+        if "message is not modified" in str(exc).lower():
+            return msg
+        raise
+
+
 class DjangoDBStorage(BaseStorage):
     """FSM holatlarini SQLite/Django bazasida saqlaydi."""
 
@@ -362,17 +372,18 @@ async def help_guide(m: Message):
 async def cb_guide(c: CallbackQuery):
     sec = c.data.split(":")[1]
     if sec == "menu":
+        await c.answer()
         m_shops = await managed_shops(c.from_user.id)
-        await c.message.edit_text(
+        return await safe_edit_text(
+            c.message,
             "📖 <b>Qo'llanma</b>\nKerakli bo'lim tugmasini bosing 👇",
             reply_markup=guide_menu_kb(is_adm=bool(m_shops), is_own=is_owner(c.from_user.id)),
         )
-        return await c.answer()
     txt = GUIDE_SECTIONS.get(sec)
     if not txt:
         return await c.answer("Bo'lim topilmadi")
-    await c.message.edit_text(txt, reply_markup=guide_back_kb())
     await c.answer()
+    await safe_edit_text(c.message, txt, reply_markup=guide_back_kb())
 
 
 @router.message(F.text == "ℹ️ Aloqa")
@@ -647,7 +658,7 @@ async def start_shop_order(m: Message, state: FSMContext, shop: Shop, edit=False
     await state.set_state(Flow.device)
     txt = f"🏪 <b>{html.escape(shop.name)}</b>\nQaysi qurilmani ta'mirlatmoqchisiz?\n(Bekor qilish: /cancel)"
     if edit:
-        await m.edit_text(txt, reply_markup=kb.as_markup())
+        await safe_edit_text(m, txt, reply_markup=kb.as_markup())
     else:
         await m.answer(txt, reply_markup=kb.as_markup())
 
@@ -659,25 +670,25 @@ async def pick_device(c: CallbackQuery, state: FSMContext):
     services = [s async for s in Service.objects.filter(category_id=cid)]
     if not cat or not services:
         return await c.answer("Bu bo'limda xizmat topilmadi.", show_alert=True)
+    await c.answer()
     if len(services) == 1 and "boshqa" in services[0].name.lower():
         s = services[0]
         await state.update_data(sid=s.id)
         await state.set_state(Flow.model)
-        await c.message.edit_text(f"{cat.icon} {cat.name}")
+        await safe_edit_text(c.message, f"{cat.icon} {cat.name}")
         kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=BACK_TEXT)]], resize_keyboard=True)
         await c.message.answer(
             "Qurilma nomi va modelini yozing (masalan: Planshet iPad, Smart soat):",
             reply_markup=kb,
         )
-        return await c.answer()
+        return
     kb = InlineKeyboardBuilder()
     for s in services:
         kb.button(text=s.name, callback_data=f"prob:{s.id}")
     kb.button(text=BACK_TEXT, callback_data="back:device")
     kb.adjust(1)
     await state.set_state(Flow.problem)
-    await c.message.edit_text("Muammo nima?", reply_markup=kb.as_markup())
-    await c.answer()
+    await safe_edit_text(c.message, "Muammo nima?", reply_markup=kb.as_markup())
 
 
 @router.callback_query(Flow.problem, F.data == "back:device")
@@ -696,12 +707,12 @@ async def pick_problem(c: CallbackQuery, state: FSMContext):
     s = await Service.objects.select_related("category").filter(pk=int(c.data[5:])).afirst()
     if not s:
         return await c.answer("Bu xizmat topilmadi, boshqasini tanlang.", show_alert=True)
+    await c.answer()
     await state.update_data(sid=s.id)
     await state.set_state(Flow.model)
-    await c.message.edit_text(f"{s.category.icon} {s.category.name}: {s.name}")
+    await safe_edit_text(c.message, f"{s.category.icon} {s.category.name}: {s.name}")
     kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=BACK_TEXT)]], resize_keyboard=True)
     await c.message.answer("Qurilma modelini yozing (masalan: Samsung A54):", reply_markup=kb)
-    await c.answer()
 
 
 @router.message(Flow.model, F.text == BACK_TEXT)
@@ -1421,8 +1432,8 @@ async def cb_es_cat(c: CallbackQuery):
         kb.button(text=f"{sv.name} ({p_txt})", callback_data=f"esvc:{sv.id}")
     kb.button(text=BACK_TEXT, callback_data=f"esshop:{cat.shop_id}")
     kb.adjust(1)
-    await c.message.edit_text(f"{cat.icon} <b>{html.escape(cat.name)}</b> — xizmatni tanlang:", reply_markup=kb.as_markup())
     await c.answer()
+    await safe_edit_text(c.message, f"{cat.icon} <b>{html.escape(cat.name)}</b> — xizmatni tanlang:", reply_markup=kb.as_markup())
 
 
 @router.callback_query(F.data.startswith("esvc:"))
@@ -1742,6 +1753,20 @@ async def subscription_loop():
 
 
 _webhook_lock = threading.Lock()
+_webhook_loop = None
+_webhook_runtime = {}
+
+
+def _ensure_webhook_loop():
+    """Doimiy fon asyncio event loop: har bir webhook so'rovida yangi TLS ulanish ochmaslik uchun."""
+    global _webhook_loop
+    with _webhook_lock:
+        if _webhook_loop is None or _webhook_loop.is_closed():
+            loop = asyncio.new_event_loop()
+            t = threading.Thread(target=loop.run_forever, daemon=True, name="tg-webhook-loop")
+            t.start()
+            _webhook_loop = loop
+        return _webhook_loop
 
 
 def build_bot_and_dp():
@@ -1754,7 +1779,7 @@ def build_bot_and_dp():
     session = AiohttpSession(proxy=proxy) if proxy else None
     bot = Bot(settings.BOT_TOKEN, session=session, default=DefaultBotProperties(parse_mode="HTML"))
     if router.parent_router is not None:
-        # Har bir webhook chaqiruvi toza Dispatcher/event-loop bilan ishlashi uchun router ajratiladi
+        # Har bir yangi Dispatcher uchun router xavfsiz ajratiladi
         router._parent_router = None
     dp = Dispatcher(storage=DjangoDBStorage())
     dp.include_router(router)
@@ -1762,26 +1787,34 @@ def build_bot_and_dp():
 
 
 def process_webhook_update(raw_update: dict):
-    """Telegram webhook orqali kelgan update ni qayta ishlaydi (WSGI/ASGI uchun)."""
-    from asgiref.sync import async_to_sync
+    """Telegram webhook orqali kelgan update ni doimiy loop va keep-alive sessiya bilan qayta ishlaydi."""
     from django.db import close_old_connections
+
+    loop = _ensure_webhook_loop()
 
     async def _feed():
         await sync_to_async(close_old_connections)()
-        bot, dp = build_bot_and_dp()
+        key = (settings.BOT_TOKEN, id(loop))
+        rt = _webhook_runtime.get(key)
+        if rt is None:
+            with _webhook_lock:
+                rt = _webhook_runtime.get(key)
+                if rt is None:
+                    rt = build_bot_and_dp()
+                    _webhook_runtime[key] = rt
+        bot, dp = rt
         try:
             await dp.feed_raw_update(bot, raw_update)
         finally:
-            await bot.session.close()
             await sync_to_async(close_old_connections)()
 
-    with _webhook_lock:
-        async_to_sync(_feed)()
+    fut = asyncio.run_coroutine_threadsafe(_feed(), loop)
+    fut.result(timeout=30)
 
 
 async def configure_bot_ui(bot: Bot):
-    try:
-        await bot.set_my_commands([
+    tasks = [
+        bot.set_my_commands([
             BotCommand(command="start", description="Boshlash va menyu"),
             BotCommand(command="help", description="Qo'llanma va yordam"),
             BotCommand(command="cancel", description="Amalni bekor qilish"),
@@ -1797,16 +1830,17 @@ async def configure_bot_ui(bot: Bot):
             BotCommand(command="obuna", description="Obuna va to'lov (admin)"),
             BotCommand(command="owner", description="Platforma egasi paneli"),
         ])
-    except Exception as e:
-        log.warning("Komandalarni o'rnatib bo'lmadi: %s", e)
-
+    ]
     if settings.SITE_URL.startswith("https://"):
-        try:
-            await bot.set_chat_menu_button(
+        tasks.append(
+            bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(text="🌐 Sayt", web_app=WebAppInfo(url=settings.SITE_URL))
             )
-        except Exception as e:
-            log.warning("Menyu tugmasini o'rnatib bo'lmadi: %s", e)
+        )
+    res = await asyncio.gather(*tasks, return_exceptions=True)
+    for r in res:
+        if isinstance(r, Exception):
+            log.warning("Bot UI sozlashda xato: %s", r)
 
 
 class Command(BaseCommand):

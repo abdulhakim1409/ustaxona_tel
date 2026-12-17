@@ -109,9 +109,16 @@ def _base_ctx(request, shop=None):
     }
 
 
+def healthz(request):
+    """UptimeRobot va Render uchun tezkor healthcheck (bazasiz)."""
+    return HttpResponse("ok", content_type="text/plain")
+
+
 # ---------------------------------------------------------------- Platforma va Auth
 def platform_home(request):
     """Platforma bosh sahifasi: ustaxonalar katalogi va SaaS taqdimoti."""
+    if request.method == "HEAD":
+        return HttpResponse(status=200)
     q = request.GET.get("q", "").strip()
     shops = Shop.objects.filter(sub_status__in=["trial", "active"], expires_at__gt=timezone.now())
     if q:

@@ -676,3 +676,18 @@ class BotBillingTests(TransactionTestCase):
                 r2 = self.client.post(url, data=json.dumps(payload), content_type="application/json")
             self.assertEqual(r1.status_code, 200)
             self.assertEqual(r2.status_code, 200)
+
+    def test_safe_edit_text_and_fast_health_endpoints(self):
+        import asyncio
+        from aiogram.exceptions import TelegramBadRequest
+        from .management.commands.runbot import safe_edit_text
+
+        class DummyMsg:
+            async def edit_text(self, text, reply_markup=None):
+                raise TelegramBadRequest(method=None, message="Bad Request: message is not modified")
+
+        msg = DummyMsg()
+        res = asyncio.run(safe_edit_text(msg, "same"))
+        self.assertIs(res, msg)
+        self.assertEqual(self.client.get("/healthz").status_code, 200)
+        self.assertEqual(self.client.head("/").status_code, 200)

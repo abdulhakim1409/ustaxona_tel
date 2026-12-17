@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     # Platforma va autentifikatsiya
+    path("healthz", views.healthz, name="healthz"),
     path("", views.platform_home, name="index"),
     path("register/", views.register_shop, name="register_shop"),
     path("login/", views.login_view, name="login"),

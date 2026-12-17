@@ -74,6 +74,8 @@ class Command(BaseCommand):
         os.execvp("gunicorn", [
             "gunicorn", "config.wsgi:application",
             "--bind", f"0.0.0.0:{port}",
+            "--worker-class", "gthread",
             "--workers", "1",
+            "--threads", "4",
             "--timeout", "120",
         ])
