@@ -30,7 +30,12 @@ class Command(BaseCommand):
                     return
                 sec = webhook_secret()
                 url = f"{settings.SITE_URL}/tg-webhook/{sec}/"
-                await bot.set_webhook(url=url, secret_token=sec, drop_pending_updates=False)
+                await bot.set_webhook(
+                    url=url,
+                    secret_token=sec,
+                    allowed_updates=["message", "callback_query", "pre_checkout_query"],
+                    drop_pending_updates=False,
+                )
                 await configure_bot_ui(bot)
                 self.stdout.write(self.style.SUCCESS(f"Webhook o'rnatildi: {url}"))
             finally:

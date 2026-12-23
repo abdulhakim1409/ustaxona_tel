@@ -1,6 +1,6 @@
 """Render uchun migratsiya, Telegram webhook sozlash va web serverni ishga tushirish."""
-import asyncio
 import os
+import subprocess
 import sys
 
 from django.conf import settings
@@ -43,28 +43,9 @@ class Command(BaseCommand):
             f"has_owner_ids={bool(settings.OWNER_IDS)} site_url={settings.SITE_URL!r}"
         )
         if settings.BOT_TOKEN and settings.SITE_URL.startswith("https://"):
-            from shop.management.commands.runbot import build_bot_and_dp, configure_bot_ui
-            from shop.telegram import webhook_secret
-
-            async def setup_webhook():
-                bot, _ = build_bot_and_dp()
-                try:
-                    secret = webhook_secret()
-                    await bot.set_webhook(
-                        url=f"{settings.SITE_URL}/tg-webhook/{secret}/",
-                        secret_token=secret,
-                        allowed_updates=["message", "callback_query", "pre_checkout_query"],
-                        drop_pending_updates=False,
-                    )
-                    await configure_bot_ui(bot)
-                    self.stdout.write(self.style.SUCCESS("Telegram webhook sozlandi."))
-                finally:
-                    await bot.session.close()
-
-            try:
-                asyncio.run(setup_webhook())
-            except Exception as exc:
-                self.stderr.write(f"Telegram webhook sozlashda xato (server ishga tushaveradi): {exc}")
+            # Gunicorn tez ko'tarilishi uchun webhook sozlash parallel fonda bajariladi
+            subprocess.Popen([sys.executable, "manage.py", "setwebhook"], close_fds=True)
+            self.stdout.write(self.style.SUCCESS("Telegram webhook fonda sozlanmoqda."))
         else:
             self.stdout.write("BOT_TOKEN yoki SITE_URL yo'q: Telegram webhook hozircha sozlanmadi.")
 
